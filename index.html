@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#991b1b">
-<title>SSCK Mobile Stock Checker 1.5</title>
+<title>SSCK Mobile Stock Checker 1.7</title>
 <style>
 :root{--red:#a71920;--red2:#7f1118;--ink:#18212f;--muted:#64748b;--bg:#f3f5f8;--card:#fff;--line:#e5e9ef;--green:#13834b;--amber:#a16207}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
@@ -40,14 +40,159 @@ input[type=search],input[type=text]{width:100%;border:0;outline:0;padding:13px 7
 .secondary{background:#f8fafc;border:1px solid var(--line);color:#334155;border-radius:10px;padding:9px 11px;font-size:12px;font-weight:750}
 .adminbox{display:none}.adminbox.show{display:block}.fileinput{width:100%;font-size:12px}.primary{background:var(--red);color:#fff;border:0;border-radius:11px;padding:12px 14px;font-weight:800}
 .notice{background:#fff8e7;border:1px solid #f3dfae;border-radius:12px;padding:11px;font-size:11px;color:#805b16;line-height:1.5;margin-top:12px}
+.promoinfo{margin-top:13px;padding:11px 12px;border:1px solid #b9e4ca;background:#f0faf4;border-radius:11px}.promolabel{font-size:10px;font-weight:900;letter-spacing:.6px;color:#267044;margin-bottom:7px}.promorow+.promorow{border-top:1px solid #d5ecdd;margin-top:8px;padding-top:8px}.promotext{font-size:13px;font-weight:850;color:#17663a;line-height:1.45;overflow-wrap:anywhere}.promocode{font-size:10px;color:#64748b;margin-top:3px}.promonone{font-size:12px;color:#64748b;font-weight:650}
 .camera{display:none;position:fixed;inset:0;background:#05080d;z-index:10;padding:18px;flex-direction:column;gap:12px;color:#fff}.camera.show{display:flex}.camera video{width:100%;max-height:70vh;object-fit:cover;border-radius:14px;background:#111}
 .camera .close{align-self:flex-end;background:#fff;color:#111;border:0;border-radius:20px;padding:10px 15px;font-weight:800}
 footer{text-align:center;color:#94a3b8;font-size:10px;padding:18px 0}
 @media(min-width:600px){main{padding-top:22px}.product{padding:16px}.price{font-size:25px}}
+
+/* ===== SSCK UI REFINEMENT 1.7 — visual layer only; application logic unchanged ===== */
+:root{
+ --red:#a71920;--red2:#78131a;--ink:#172033;--muted:#68758a;
+ --bg:#f4f6f9;--card:#ffffff;--line:#e6eaf0;--green:#167447;--amber:#986313;
+ --shadow:0 10px 30px rgba(20,32,51,.055);
+}
+html{scroll-behavior:smooth}
+body{
+ background:
+  radial-gradient(ellipse at 50% -220px,rgba(167,25,32,.075),transparent 58%),
+  #f4f6f9;
+ color:var(--ink);
+ letter-spacing:-.012em;
+}
+header{
+ position:relative;overflow:hidden;
+ padding:22px max(20px,calc((100vw - 1080px)/2)) 28px;
+ border-radius:0 0 26px 26px;
+ background:linear-gradient(118deg,#78131a 0%,#a71920 54%,#c02a31 100%);
+ box-shadow:0 12px 32px rgba(95,15,22,.16);
+}
+header:after{
+ content:"";position:absolute;width:360px;height:360px;border:1px solid rgba(255,255,255,.10);
+ border-radius:50%;right:-115px;top:-220px;box-shadow:0 0 0 34px rgba(255,255,255,.035),0 0 0 72px rgba(255,255,255,.025);
+ pointer-events:none;
+}
+header .top,header h1,header .sub,header .reportmeta{position:relative;z-index:1}
+.brand{font-size:11px;letter-spacing:1.65px;font-weight:850}
+h1{font-size:clamp(23px,3vw,30px);letter-spacing:-.04em;margin:18px 0 5px}
+.sub{font-size:13px;line-height:1.5;max-width:560px}
+.reportmeta{font-size:11px;margin-top:11px;opacity:.78}
+.admin{
+ border:1px solid rgba(255,255,255,.34);background:rgba(255,255,255,.12);
+ border-radius:999px;padding:9px 15px;font-size:11px;letter-spacing:.45px;
+ backdrop-filter:blur(8px);transition:background .18s,transform .18s;
+}
+.admin:hover{background:rgba(255,255,255,.22);transform:translateY(-1px)}
+main{max-width:900px;padding:22px 18px 52px}
+.tabs{gap:12px;margin:0 0 15px}
+.tab{
+ min-height:54px;border:1px solid #e4e8ef;border-radius:16px;padding:15px 12px;
+ background:rgba(255,255,255,.92);color:#344054;font-size:13px;font-weight:850;
+ box-shadow:0 4px 14px rgba(20,32,51,.035);
+ transition:all .18s ease;
+}
+.tab:hover{transform:translateY(-1px);border-color:#d6dce6;box-shadow:0 7px 18px rgba(20,32,51,.06)}
+.tab.active{background:#fff7f7;border:1px solid rgba(167,25,32,.30);color:var(--red);box-shadow:inset 0 0 0 1px rgba(167,25,32,.035),0 5px 16px rgba(167,25,32,.045)}
+.panel{
+ border:1px solid rgba(222,228,237,.92);border-radius:20px;padding:19px;
+ margin-top:14px;background:rgba(255,255,255,.97);box-shadow:var(--shadow);
+}
+.label{font-size:10px;letter-spacing:1.05px;color:#68758a;margin-bottom:11px}
+.searchwrap{
+ border:1.5px solid #dce2eb;border-radius:15px;padding:0 13px;
+ background:#fbfcfe;transition:border-color .18s,box-shadow .18s,background .18s;
+}
+.searchwrap:focus-within{border-color:#bb6267;background:#fff;box-shadow:0 0 0 4px rgba(167,25,32,.075)}
+input[type=search],input[type=text]{padding:15px 8px;font-size:15px;letter-spacing:0}
+input::placeholder{color:#9aa5b5}
+.scanbtn{
+ width:52px;min-width:52px;border-radius:15px;background:#202b3b;
+ box-shadow:0 5px 12px rgba(25,37,56,.15);transition:transform .18s,background .18s;
+}
+.scanbtn:hover{background:#111b2a;transform:translateY(-1px)}
+.hint{font-size:11px;line-height:1.6;margin:10px 3px 0;color:#788498}
+.status{font-size:10px;margin:13px 3px 0;color:#7c8798}
+.resulthead{margin-bottom:13px}
+.resulthead strong{font-size:15px;letter-spacing:-.02em}
+.count{background:#f0f2f6;color:#586579;padding:6px 10px;font-size:10px;font-weight:750}
+.product{
+ border:1px solid #e7ebf1;border-radius:17px;padding:16px;margin-top:12px;
+ background:linear-gradient(180deg,#fff 0%,#fdfdfe 100%);
+ box-shadow:0 3px 12px rgba(20,32,51,.025);
+ transition:border-color .18s,box-shadow .18s;
+}
+.product:hover{border-color:#d9dfe8;box-shadow:0 7px 20px rgba(20,32,51,.045)}
+.producttitle{font-size:15px;line-height:1.45;letter-spacing:-.02em;color:#182235}
+.meta{font-size:10px;line-height:1.5;color:#7b8798}
+.chips{gap:7px;margin-top:10px}
+.chip{border:1px solid #edf0f4;background:#f5f7fa;color:#596579;border-radius:999px;padding:5px 9px;font-size:9px;letter-spacing:.15px}
+.price{font-size:26px;letter-spacing:-.045em;color:#a71920;margin-top:13px}
+.price small,.originalprice small{letter-spacing:.65px;font-size:9px}
+.originalprice strong{font-size:14px}
+.pricekey{border-radius:999px;padding:7px 10px;font-size:9px;letter-spacing:.45px}
+.stockline{margin-top:14px;padding-top:12px;border-top:1px solid #edf0f4}
+.qty{font-size:23px;letter-spacing:-.04em}
+.variant{padding:13px 0;border-top:1px solid #edf0f4}
+.varticle{font-size:10px;color:#8a95a5}
+.vdesc{font-size:12px;line-height:1.45;color:#263247}
+.vqty{min-width:46px;height:46px;border-radius:13px;background:#f0f3f7;font-size:18px}
+.vqty.has{background:#eaf6ef;color:#167447}
+.empty{padding:38px 14px;color:#7c8798;line-height:1.6}
+.empty b{font-size:15px;color:#293548}
+.secondary{border-radius:11px;padding:10px 13px;background:#f7f8fa;transition:all .18s}
+.secondary:hover{background:#eef1f5}
+.primary{
+ border-radius:12px;padding:12px 17px;background:linear-gradient(135deg,#b3222a,#951820);
+ box-shadow:0 5px 12px rgba(167,25,32,.14);transition:transform .18s,box-shadow .18s;
+}
+.primary:hover{transform:translateY(-1px);box-shadow:0 8px 17px rgba(167,25,32,.2)}
+.adminbox .label{margin-top:1px}
+.adminbox p{font-size:12px!important;line-height:1.65!important;color:#6e7b8f!important}
+.fileinput{display:block;padding:11px;border:1px dashed #d4dbe5;border-radius:12px;background:#fafbfd;color:#536176}
+.notice{border-radius:13px;padding:12px 14px;line-height:1.65;background:#fff9ec;border-color:#f1e2bf;color:#82601e}
+.promoinfo{
+ margin-top:14px;padding:13px 14px;border:1px solid #cce7d6;
+ background:linear-gradient(135deg,#f1faf4,#f7fcf8);border-radius:14px;
+}
+.promolabel{font-size:9px;letter-spacing:1px;color:#28744a;margin-bottom:8px}
+.promotext{font-size:13px;line-height:1.55;color:#17633a;letter-spacing:-.01em}
+.promocode{font-size:10px;color:#839083;margin-top:5px}
+.promonone{font-size:11px;color:#7c8798}
+.camera{background:rgba(5,8,13,.97);backdrop-filter:blur(10px)}
+.camera video{border:1px solid rgba(255,255,255,.15);box-shadow:0 12px 35px #0008}
+.camera .close{border-radius:999px;padding:11px 17px}
+footer{font-size:10px;color:#9aa4b3;padding:22px 0 8px;letter-spacing:.2px}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid rgba(167,25,32,.28);outline-offset:2px}
+@media(min-width:760px){
+ header{padding-left:max(24px,calc((100vw - 900px)/2));padding-right:max(24px,calc((100vw - 900px)/2))}
+ main{padding-top:25px}
+ .panel{padding:21px}
+ .product{padding:18px}
+}
+@media(max-width:520px){
+ header{padding:18px 17px 22px;border-radius:0 0 21px 21px}
+ h1{font-size:23px;margin-top:15px}
+ main{padding:15px 12px 38px}
+ .tabs{gap:8px}
+ .tab{min-height:50px;padding:13px 7px;font-size:12px;border-radius:14px}
+ .panel{padding:14px;border-radius:17px;margin-top:11px}
+ .searchrow{gap:7px}
+ .scanbtn{width:48px;min-width:48px}
+ .product{padding:13px;border-radius:15px}
+ .price{font-size:24px}
+ .promoinfo{padding:12px}
+ .adminbox .primary{min-height:43px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition:none!important}
+}
+/* ===== end UI refinement ===== */
+
 </style>
 </head>
 <body>
-<header><div class="top"><div class="brand" id="storeName">SPORTS STATION GANDARIA CITY</div><button class="admin" id="adminToggle">ADMIN</button></div><h1>Mobile Stock Checker</h1><div class="sub">Cari harga dan ketersediaan produk dalam satu tempat</div><div class="reportmeta" id="reportMeta">Data per 18/11/2026 · Waktu export 21:48:04</div></header>
+<header><div class="top"><div class="brand" id="storeName">SPORTS STATION GANDARIA CITY</div><button class="admin" id="adminToggle">ADMIN</button></div><h1>Mobile Stock Checker</h1><div class="sub">Cari harga, stok, dan informasi promo dalam satu tempat</div><div class="reportmeta" id="reportMeta">Data per 18/11/2026 · Waktu export 21:48:04</div></header>
 <main>
 <div class="tabs">
 <button class="tab active" id="priceTab">🏷️ Price Check</button>
@@ -71,6 +216,12 @@ footer{text-align:center;color:#94a3b8;font-size:10px;padding:18px 0}
 <p style="font-size:12px;color:#64748b;line-height:1.5;margin:0 0 12px">Upload Stock Position Report Detail terbaru (.xls atau .xlsx). Data diproses dan disimpan hanya di browser/perangkat ini. Setiap staff perlu import file Excel ke perangkat masing-masing.</p>
 <input class="fileinput" type="file" id="excelFile" accept=".xls,.xlsx">
 <div style="display:flex;gap:8px;margin-top:12px;align-items:center"><button class="primary" id="importBtn">Import database</button><span id="importStatus" style="font-size:11px;color:#64748b"></span></div>
+<div style="height:1px;background:var(--line);margin:18px 0"></div>
+<div class="label">Additional · Import Promo Master</div>
+<p style="font-size:12px;color:#64748b;line-height:1.5;margin:0 0 10px">Pilih file PROMO UPDATE.xlsx dengan format tetap: header baris 4, Generic Article di kolom B, Article Description di kolom C, dan Promo di kolom D. Import baru akan menggantikan seluruh database promo lokal.</p>
+<input class="fileinput" type="file" id="promoExcelFile" accept=".xls,.xlsx">
+<div style="display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap"><button class="primary" id="promoImportBtn">Import Promo</button><span id="promoImportStatus" style="font-size:11px;color:#64748b">Belum ada database promo.</span></div>
+<div class="notice">Jika kolom Promo berisi angka saja, aplikasi otomatis menampilkannya sebagai <b>Special Price 200.000</b>. Jika berisi teks mekanisme promo, teks akan ditampilkan apa adanya. Data promo disimpan lokal di perangkat ini.</div>
 <div class="notice"><b>Mode lokal:</b> database tersimpan di browser/perangkat ini saja. Tidak ada sinkronisasi antar-HP. Setiap staff harus mengimpor file Stock Position Report Detail terbaru pada perangkatnya sendiri. Koneksi internet diperlukan untuk memuat library Excel dan scanner.</div>
 </section>
 <footer>SSCK Mobile Stock Checker · Local HTML Edition</footer>
@@ -101,6 +252,15 @@ function priceKey(price){
 }
 let articleIndex=new Map(), eanIndex=new Map(), baseIndex=new Map(), searchIndex=[];
 function baseArticleKey(p){
+ const article=String(p[4]||'').trim().toUpperCase();
+ // Converse article code memuat kode model + warna + kode size di 3 karakter terakhir.
+ // Contoh: CONA19306C00505H dan CONA19306C00507H adalah size dari artikel yang sama.
+ // Kode model/warna yang berbeda tidak boleh tercampur hanya karena deskripsinya sama.
+ if(/^CONA[A-Z0-9]+$/.test(article) && article.length>8){
+  const family=article.slice(0,-3);
+  return [normalize(p[0]),normalize(p[1]),normalize(p[2]),'article:'+normalize(family)].join('|');
+ }
+ // Brand lain tetap memakai pengelompokan lama agar perilaku existing tidak berubah.
  const desc=String(p[5]||'').trim().replace(/,\s*[^,]+$/,'');
  return [normalize(p[0]),normalize(p[1]),normalize(p[2]),normalize(desc)].join('|');
 }
@@ -161,6 +321,49 @@ function search(q){
  }
  return collapseArticleRows(matches).slice(0,80);
 }
+let promoRows=[];
+let promoByArticle=new Map();
+function promoArticleKey(value){return String(value??'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');}
+function normalizePromoValue(value){
+ if(value===null||value===undefined||String(value).trim()==='')return '';
+ if(typeof value==='number'&&Number.isFinite(value))return 'Special Price '+Math.round(value).toLocaleString('id-ID');
+ const raw=String(value).trim();
+ // Angka teks dengan pemisah ribuan (contoh 200.000 atau 200,000) juga dianggap Special Price.
+ if(/^\d{1,3}(?:[.,]\d{3})+$/.test(raw)||/^\d+$/.test(raw)){
+  const amount=Number(raw.replace(/[.,]/g,''));
+  if(Number.isFinite(amount))return 'Special Price '+Math.round(amount).toLocaleString('id-ID');
+ }
+ return raw;
+}
+function rebuildPromoIndex(rows){
+ promoRows=Array.isArray(rows)?rows:[];promoByArticle=new Map();
+ for(const row of promoRows){
+  const key=promoArticleKey(row.article);if(!key)continue;
+  if(!promoByArticle.has(key))promoByArticle.set(key,[]);
+  const list=promoByArticle.get(key);
+  if(!list.some(x=>x.promo===row.promo))list.push(row);
+ }
+}
+function findPromosForProduct(p){
+ const article=promoArticleKey(p?.[4]);if(!article)return [];
+ // Promo Master memakai Generic Article; Stock Position dapat menyimpan kode artikel per warna/size.
+ // Cocokkan exact terlebih dahulu, lalu generic article sebagai prefix terpanjang.
+ const exact=promoByArticle.get(article);if(exact?.length)return exact;
+ let bestLength=0,found=[];
+ for(const [key,list] of promoByArticle){
+  if(key.length>=bestLength&&article.startsWith(key)){
+   if(key.length>bestLength){bestLength=key.length;found=[];}
+   if(key.length===bestLength)found.push(...list);
+  }
+ }
+ const unique=[];for(const x of found)if(!unique.some(y=>y.article===x.article&&y.promo===x.promo))unique.push(x);
+ return unique;
+}
+function renderPromoInfo(p){
+ const matches=findPromosForProduct(p);
+ if(!matches.length)return `<div class="promoinfo"><div class="promolabel">PROMO INFORMATION</div><div class="promonone">Tidak ada promo terdaftar</div></div>`;
+ return `<div class="promoinfo"><div class="promolabel">PROMO INFORMATION</div>${matches.map(x=>`<div class="promorow"><div class="promotext">${esc(x.promo)}</div>${x.article!==promoArticleKey(p?.[4])?`<div class="promocode">Generic Article: ${esc(x.article)}</div>`:''}</div>`).join('')}</div>`;
+}
 function renderSearch(q){
  const root=$('results'); if(!q.trim()){root.innerHTML='<div class="empty"><b>Mulai pencarian produk</b>Masukkan EAN, Article Code, atau deskripsi produk.</div>';$('resultCount').textContent='0 hasil';return;}
  if(normalize(q).length<4){root.innerHTML='<div class="empty"><b>Lanjutkan mengetik</b>Masukkan minimal 4 karakter agar pencarian lebih cepat dan akurat.</div>';$('resultCount').textContent='Menunggu input';return;}
@@ -176,7 +379,7 @@ function renderSearch(q){
    const originalHtml=originalPrice!==null
      ?`<div class="originalprice"><small>ORIGINAL PRICE</small><strong>${money(originalPrice)}</strong></div>`
      :`<div class="originalprice"><small>ORIGINAL PRICE</small><span class="unavailable">Tidak dapat dihitung dari Price Key</span></div>`;
-   return `<article class="product"><div class="producttitle">${esc(p[5]||p[4])}</div><div class="meta">Article: ${esc(p[4])} · ${eanText}</div><div class="chips"><span class="chip">${esc(p[0])}</span><span class="chip">${esc(p[1])}</span><span class="chip">${esc(p[2])}</span><span class="chip">${esc(p[3])}</span></div><div class="price"><small>SELLING PRICE</small>${money(p[7])}</div>${originalHtml}<div class="pricegrid"><span class="pricekey ${badge}">${st.label.toUpperCase()}${st.pct!==null?' · '+st.pct+'%':''}</span><span class="meta">Price Key: ${esc(st.reason)}</span></div><div class="stockline"><span style="font-size:12px;color:#64748b">Quantity recorded in system</span><span class="qty ${p[8]>0?'ok':'zero'}">${p[8]} pcs</span></div></article>`;
+   return `<article class="product"><div class="producttitle">${esc(p[5]||p[4])}</div><div class="meta">Article: ${esc(p[4])} · ${eanText}</div><div class="chips"><span class="chip">${esc(p[0])}</span><span class="chip">${esc(p[1])}</span><span class="chip">${esc(p[2])}</span><span class="chip">${esc(p[3])}</span></div><div class="price"><small>SELLING PRICE</small>${money(p[7])}</div>${originalHtml}<div class="pricegrid"><span class="pricekey ${badge}">${st.label.toUpperCase()}${st.pct!==null?' · '+st.pct+'%':''}</span><span class="meta">Price Key: ${esc(st.reason)}</span></div><div class="stockline"><span style="font-size:12px;color:#64748b">Quantity recorded in system</span><span class="qty ${p[8]>0?'ok':'zero'}">${p[8]} pcs</span></div>${renderPromoInfo(p)}</article>`;
   }).join('');
  }else{
   // Stock View selalu diperluas ke seluruh size/variant dalam Base Article
@@ -195,7 +398,7 @@ function renderSearch(q){
    const baseName=String(first?.[5]||'').replace(/,\\s*[^,]+$/,'').trim();
    return {key,variants,total,first,baseName};
   }).filter(g=>g.variants.length);
-  root.innerHTML=groups.map(g=>`<div class="product"><div class="resulthead"><strong>${esc(g.baseName||g.first?.[5]||'Stock per variant')}</strong><span class="count">${g.variants.length} size · Total ${g.total} pcs</span></div><div class="meta" style="margin:0 0 8px">${esc(g.first?.[0]||'')} · ${esc(g.first?.[1]||'')} · ${esc(g.first?.[2]||'')} · ${esc(g.first?.[3]||'')}</div>${g.variants.map(p=>`<div class="variant"><div class="vmain"><div class="varticle">${esc(p[4])}</div><div class="vdesc">${esc(p[5])}</div><div class="meta">Size / Variant · ${esc(String(p[5]||'').split(',').pop().trim())}${p._eans?.length>1?' · '+p._eans.length+' EAN':''}</div></div><div class="vqty ${p[8]>0?'has':''}">${p[8]}</div></div>`).join('')}</div>`).join('');
+  root.innerHTML=groups.map(g=>`<div class="product"><div class="resulthead"><strong>${esc(g.baseName||g.first?.[5]||'Stock per variant')}</strong><span class="count">${g.variants.length} size · Total ${g.total} pcs</span></div><div class="meta" style="margin:0 0 8px">${esc(g.first?.[0]||'')} · ${esc(g.first?.[1]||'')} · ${esc(g.first?.[2]||'')} · ${esc(g.first?.[3]||'')}</div>${renderPromoInfo(g.first)}${g.variants.map(p=>`<div class="variant"><div class="vmain"><div class="varticle">${esc(p[4])}</div><div class="vdesc">${esc(p[5])}</div><div class="meta">Size / Variant · ${esc(String(p[5]||'').split(',').pop().trim())}${p._eans?.length>1?' · '+p._eans.length+' EAN':''}</div></div><div class="vqty ${p[8]>0?'has':''}">${p[8]}</div></div>`).join('')}</div>`).join('');
   const totalAll=groups.reduce((sum,g)=>sum+g.total,0);
   $('resultTitle').textContent='Ketersediaan stok seluruh size';
   $('resultCount').textContent=groups.reduce((sum,g)=>sum+g.variants.length,0)+' variant';
@@ -233,7 +436,7 @@ function applyReportMeta(meta){
  $('reportMeta').textContent=bits.join(' · ')||'Waktu laporan tidak tersedia';
 }
 function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open('ssck-stock-checker',1);r.onupgradeneeded=()=>r.result.createObjectStore('data');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
-async function loadSaved(){try{let db=await openDB();let val=await new Promise((res,rej)=>{let r=db.transaction('data').objectStore('data').get('products');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});if(val&&val.products?.length){products=val.products;rebuildIndexes();if(val.meta)applyReportMeta(val.meta);$('lastUpdated').textContent='Update lokal: '+val.updated;}}catch(e){}$('dbStatus').textContent=products.length.toLocaleString('id-ID')+' baris produk tersedia';}
+async function loadSaved(){try{let db=await openDB();let tx=db.transaction('data');let store=tx.objectStore('data');let [val,promoVal]=await Promise.all([new Promise((res,rej)=>{let r=store.get('products');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}),new Promise((res,rej)=>{let r=store.get('promos');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})]);if(val&&val.products?.length){products=val.products;rebuildIndexes();if(val.meta)applyReportMeta(val.meta);$('lastUpdated').textContent='Update lokal: '+val.updated;}if(promoVal?.rows?.length){rebuildPromoIndex(promoVal.rows);$('promoImportStatus').textContent=promoVal.rows.length.toLocaleString('id-ID')+' baris promo tersimpan · '+(promoVal.updated||'');}}catch(e){}$('dbStatus').textContent=products.length.toLocaleString('id-ID')+' baris produk tersedia';}
 async function saveProducts(data,meta){let db=await openDB();return new Promise((res,rej)=>{let tx=db.transaction('data','readwrite');tx.objectStore('data').put({products:data,meta,updated:new Date().toLocaleString('id-ID')},'products');tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});}
 $('importBtn').onclick=async()=>{
  const f=$('excelFile').files[0];if(!f){$('importStatus').textContent='Pilih file Excel terlebih dahulu.';return;}
@@ -249,6 +452,40 @@ $('importBtn').onclick=async()=>{
   if(!data.length)throw new Error('Tidak ada baris produk yang cocok dengan format laporan.');
   await saveProducts(data,meta);products=data;rebuildIndexes();applyReportMeta(meta);$('dbStatus').textContent=data.length.toLocaleString('id-ID')+' baris produk tersedia';$('lastUpdated').textContent='Update lokal: '+new Date().toLocaleString('id-ID');$('importStatus').textContent='Berhasil import '+data.length.toLocaleString('id-ID')+' produk.';renderSearch($('searchInput').value);
  }catch(e){$('importStatus').textContent='Gagal import: '+e.message;}
+};
+$('promoImportBtn').onclick=async()=>{
+ const f=$('promoExcelFile').files[0];if(!f){$('promoImportStatus').textContent='Pilih file Promo Master terlebih dahulu.';return;}
+ if(!window.XLSX){$('promoImportStatus').textContent='Library Excel belum termuat. Periksa internet.';return;}
+ $('promoImportStatus').textContent='Membaca file promo…';
+ try{
+  const buf=await f.arrayBuffer(),wb=XLSX.read(buf,{type:'array'}),sheet=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(sheet,{header:1,raw:true,blankrows:true});
+  // SheetJS mengembalikan array relatif terhadap awal used-range (!ref).
+  // File Promo Update bisa memiliki used-range B4:D..., bukan A1:D..., sehingga indeks kolom/baris harus dihitung.
+  const ref=sheet['!ref'];if(!ref)throw new Error('Sheet promo kosong atau tidak memiliki area data.');
+  const range=XLSX.utils.decode_range(ref);
+  const headerRow=4-1-range.s.r, dataStartRow=5-1-range.s.r;
+  const colB=2-1-range.s.c, colC=3-1-range.s.c, colD=4-1-range.s.c;
+  if(headerRow<0||colB<0||colC<0||colD<0)throw new Error('Posisi kolom tidak sesuai. Pastikan header berada di baris 4 pada kolom B, C, dan D.');
+  const headers=rows[headerRow]||[];
+  const hB=String(headers[colB]??'').trim().toLowerCase(),hC=String(headers[colC]??'').trim().toLowerCase(),hD=String(headers[colD]??'').trim().toLowerCase();
+  if(!/generic article/i.test(hB)||!/article description/i.test(hC)||!/promo/i.test(hD))throw new Error('Format tidak sesuai. Pastikan header baris 4: kolom B Generic Article, C Article Description, D Promo.');
+  const data=[];
+  for(let i=dataStartRow;i<rows.length;i++){
+   const r=rows[i]||[],article=String(r[colB]??'').trim(),description=String(r[colC]??'').trim(),promo=normalizePromoValue(r[colD]);
+   if(!article&&!description&&!promo)continue;
+   if(!article||!promo)continue;
+   data.push({article:promoArticleKey(article),description,promo});
+  }
+  if(!data.length)throw new Error('Tidak ada baris promo valid yang ditemukan.');
+  const unique=[];for(const row of data)if(!unique.some(x=>x.article===row.article&&x.promo===row.promo))unique.push(row);
+  const matchedArticles=new Set();let unmatched=0;
+  for(const row of unique){const key=row.article;const found=products.some(p=>{const a=promoArticleKey(p[4]);return a===key||a.startsWith(key);});if(found)matchedArticles.add(key);else unmatched++;}
+  const confirmed=confirm(`Promo Master terbaca.\n\n${unique.length.toLocaleString('id-ID')} data promo unik\n${matchedArticles.size.toLocaleString('id-ID')} Generic Article cocok dengan Stock Position\n${unmatched.toLocaleString('id-ID')} Generic Article belum ditemukan di Stock Position\n\nLanjutkan REPLACE seluruh database promo lama?`);
+  if(!confirmed){$('promoImportStatus').textContent='Import dibatalkan. Database promo lama tetap digunakan.';return;}
+  const db=await openDB();await new Promise((res,rej)=>{const tx=db.transaction('data','readwrite');tx.objectStore('data').put({rows:unique,updated:new Date().toLocaleString('id-ID'),fileName:f.name},'promos');tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Penyimpanan dibatalkan'));});
+  rebuildPromoIndex(unique);$('promoImportStatus').textContent=`Berhasil: ${unique.length.toLocaleString('id-ID')} data promo · ${matchedArticles.size.toLocaleString('id-ID')} artikel cocok`;
+  renderSearch($('searchInput').value);
+ }catch(e){$('promoImportStatus').textContent='Gagal import promo: '+(e?.message||e);}
 };
 let html5Scanner=null, scannerStarting=false, nativeDetector=null, nativeStream=null, nativeScanFrame=0;
 function loadHtml5Qrcode(){
