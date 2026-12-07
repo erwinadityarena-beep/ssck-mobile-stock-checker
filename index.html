@@ -277,17 +277,26 @@ function rebuildIndexes(){
  }
 }
 function articleGroupRows(article){return articleIndex.get(String(article))||[];}
+const stockFamilyCache=new Map();
 function stockFamilyKey(p){
  const article=promoArticleKey(p?.[4]);
+ const cacheKey=[normalize(p?.[0]),normalize(p?.[1]),normalize(p?.[2]),article].join('|');
+ if(stockFamilyCache.has(cacheKey))return stockFamilyCache.get(cacheKey);
+ let key='';
  if(article){
-  // Jika Generic Article tersedia di Promo Master, gunakan sebagai identitas keluarga artikel.
-  // Dengan begitu semua SKU/size yang diawali Generic Article yang sama tampil dalam satu kartu.
-  let best='';
-  for(const key of promoByArticle.keys())if(article.startsWith(key)&&key.length>best.length)best=key;
-  if(best)return [normalize(p[0]),normalize(p[1]),normalize(p[2]),'generic:'+best].join('|');
+  // Gunakan Generic Article terpanjang yang cocok melalui indeks prefix.
+  const promoMatch=findPromosForProduct(p);
+  const generic=promoMatch[0]?.article||'';
+  if(generic)key=[normalize(p[0]),normalize(p[1]),normalize(p[2]),'generic:'+generic].join('|');
  }
- // Artikel tanpa pasangan Generic Article tetap memakai aturan pengelompokan yang sudah ada.
- return baseArticleKey(p);
+ if(!key){
+  // Jika tidak ada Generic Article, kelompokkan berdasarkan deskripsi tanpa token size terakhir.
+  const description=String(p?.[5]||'').trim();
+  const familyDescription=description.replace(/,\s*[^,]+$/,'').trim();
+  key=[normalize(p?.[0]),normalize(p?.[1]),normalize(p?.[2]),'description:'+normalize(familyDescription||description)].join('|');
+ }
+ stockFamilyCache.set(cacheKey,key);
+ return key;
 }
 function collapseArticleRows(found){
  const map=new Map();
@@ -348,6 +357,7 @@ function normalizePromoValue(value){
  return raw;
 }
 function rebuildPromoIndex(rows){
+ stockFamilyCache.clear();
  promoRows=Array.isArray(rows)?rows:[];promoByArticle=new Map();
  const seenByArticle=new Map();
  for(const row of promoRows){
