@@ -380,9 +380,16 @@ function renderSearch(q){
  }else{
   // Stock View selalu diperluas ke seluruh size/variant dalam Base Article
   // yang sama, meskipun pencarian awal berasal dari satu EAN atau satu Article size.
+  // Jika pencarian berupa Generic Article / awalan Article Code, batasi hasil
+  // pada artikel yang benar-benar cocok dengan awalan tersebut. Jangan mengambil
+  // seluruh baseIndex berbasis deskripsi karena warna/article berbeda bisa tercampur.
+  const stockQuery=normalize(q);
+  const hasArticlePrefixMatch=searchIndex.some(item=>item.article.startsWith(stockQuery));
   const baseKeys=[...new Set(found.map(p=>baseArticleKey(p)))];
   const groups=baseKeys.map(key=>{
-   const matched=baseIndex.get(key)||[];
+   const matched=hasArticlePrefixMatch
+    ?found.filter(p=>baseArticleKey(p)===key)
+    :(baseIndex.get(key)||[]);
    const variants=collapseArticleRows(matched);
    variants.sort((a,b)=>{
     const sizeA=String(a[5]||'').split(',').pop().trim();
@@ -440,7 +447,7 @@ $('importBtn').onclick=async()=>{
  $('importStatus').textContent='Membaca file…';
  try{
   const buf=await f.arrayBuffer(), wb=XLSX.read(buf,{type:'array'}), sheet=wb.Sheets[wb.SheetNames[0]], rows=XLSX.utils.sheet_to_json(sheet,{header:1,raw:true});
-  const meta={store:String(rows[0]?.[2]||'STORE NAME NOT FOUND').trim(),date:excelDateText(rows[0]?.[5]),time:excelTimeText(rows[0]?.[7])};
+  const meta={store:String(rows[0]?.[1]||'STORE NAME NOT FOUND').trim(),date:excelDateText(rows[0]?.[4]),time:excelTimeText(rows[0]?.[6])};
   const data=[];
   for(let i=2;i<rows.length;i++){const r=rows[i]||[];if(!r[0]||!r[1]||!r[4]||r[5]==null||!Number.isFinite(Number(r[6]))||!Number.isFinite(Number(r[7])))continue;
    const [article,desc]=splitCell(r[4]);data.push([String(r[0]),String(r[1]),String(r[2]||''),String(r[3]||''),article,desc,String(r[5]),Number(r[6]),Number(r[7]),Number(r[8]||0)]);
