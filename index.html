@@ -264,8 +264,9 @@ function baseArticleKey(p){
  // Deskripsi tidak dipakai karena penulisannya dapat berbeda antar-size (mis. BLK vs BL).
  return [normalize(p[0]),normalize(p[1]),normalize(p[2]),'article:'+normalize(article)].join('|');
 }
+let stockFamilyIndex=null;
 function rebuildIndexes(){
- articleIndex=new Map();eanIndex=new Map();baseIndex=new Map();searchIndex=[];
+ articleIndex=new Map();eanIndex=new Map();baseIndex=new Map();searchIndex=[];stockFamilyIndex=null;stockFamilyCache.clear();
  for(const p of products){
   const article=String(p[4]||''),ean=String(p[6]||'').trim(),base=baseArticleKey(p);
   if(!articleIndex.has(article))articleIndex.set(article,[]);
@@ -280,23 +281,38 @@ function articleGroupRows(article){return articleIndex.get(String(article))||[];
 const stockFamilyCache=new Map();
 function stockFamilyKey(p){
  const article=promoArticleKey(p?.[4]);
- const cacheKey=[normalize(p?.[0]),normalize(p?.[1]),normalize(p?.[2]),article].join('|');
+ const brand=normalize(p?.[0]);
+ const cacheKey=[brand,normalize(p?.[1]),normalize(p?.[2]),article].join('|');
  if(stockFamilyCache.has(cacheKey))return stockFamilyCache.get(cacheKey);
  let key='';
- if(article){
-  // Gunakan Generic Article terpanjang yang cocok melalui indeks prefix.
+ // SKU Skechers pada file Stock Position memakai dua karakter terakhir sebagai kode size.
+ // Prefix yang tersisa mempertahankan model dan warna, sehingga Black tidak tercampur Natural.
+ if(brand==='skechers'&&/^SKE[A-Z0-9]{12,}$/.test(article)){
+  key=[brand,normalize(p?.[1]),normalize(p?.[2]),'skechers-family:'+article.slice(0,-2)].join('|');
+ }
+ if(!key&&article){
   const promoMatch=findPromosForProduct(p);
   const generic=promoMatch[0]?.article||'';
-  if(generic)key=[normalize(p[0]),normalize(p[1]),normalize(p[2]),'generic:'+generic].join('|');
+  if(generic)key=[brand,normalize(p[1]),normalize(p[2]),'generic:'+generic].join('|');
  }
  if(!key){
-  // Jika tidak ada Generic Article, kelompokkan berdasarkan deskripsi tanpa token size terakhir.
   const description=String(p?.[5]||'').trim();
   const familyDescription=description.replace(/,\s*[^,]+$/,'').trim();
-  key=[normalize(p?.[0]),normalize(p?.[1]),normalize(p?.[2]),'description:'+normalize(familyDescription||description)].join('|');
+  key=[brand,normalize(p?.[1]),normalize(p?.[2]),'description:'+normalize(familyDescription||description)].join('|');
  }
  stockFamilyCache.set(cacheKey,key);
  return key;
+}
+function getStockFamilyRows(key){
+ if(!stockFamilyIndex){
+  stockFamilyIndex=new Map();
+  for(const product of products){
+   const key=stockFamilyKey(product);
+   if(!stockFamilyIndex.has(key))stockFamilyIndex.set(key,[]);
+   stockFamilyIndex.get(key).push(product);
+  }
+ }
+ return stockFamilyIndex.get(key)||[];
 }
 function collapseArticleRows(found){
  const map=new Map();
@@ -357,7 +373,7 @@ function normalizePromoValue(value){
  return raw;
 }
 function rebuildPromoIndex(rows){
- stockFamilyCache.clear();
+ stockFamilyCache.clear();stockFamilyIndex=null;
  promoRows=Array.isArray(rows)?rows:[];promoByArticle=new Map();
  const seenByArticle=new Map();
  for(const row of promoRows){
@@ -409,7 +425,7 @@ function renderSearch(q){
   const groups=familyKeys.map(key=>{
    const matched=hasArticlePrefixMatch
     ?found.filter(p=>familyKey(p)===key)
-    :products.filter(p=>familyKey(p)===key);
+    :getStockFamilyRows(key);
    const variants=collapseArticleRows(matched);
    const sizeRank=size=>{const v=String(size||'').trim().toUpperCase();const order=['XXS','XS','S','M','L','XL','XXL','XXXL'];const i=order.indexOf(v);return i<0?100:i;};
    variants.sort((a,b)=>{
