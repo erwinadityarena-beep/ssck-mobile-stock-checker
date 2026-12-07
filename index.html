@@ -337,27 +337,23 @@ function normalizePromoValue(value){
 }
 function rebuildPromoIndex(rows){
  promoRows=Array.isArray(rows)?rows:[];promoByArticle=new Map();
+ const seenByArticle=new Map();
  for(const row of promoRows){
   const key=promoArticleKey(row.article);if(!key)continue;
-  if(!promoByArticle.has(key))promoByArticle.set(key,[]);
-  const list=promoByArticle.get(key);
-  if(!list.some(x=>x.promo===row.promo))list.push(row);
+  if(!promoByArticle.has(key)){promoByArticle.set(key,[]);seenByArticle.set(key,new Set());}
+  const seen=seenByArticle.get(key);
+  if(seen.has(row.promo))continue;
+  seen.add(row.promo);promoByArticle.get(key).push(row);
  }
 }
 function findPromosForProduct(p){
  const article=promoArticleKey(p?.[4]);if(!article)return [];
- // Promo Master memakai Generic Article; Stock Position dapat menyimpan kode artikel per warna/size.
- // Cocokkan exact terlebih dahulu, lalu generic article sebagai prefix terpanjang.
- const exact=promoByArticle.get(article);if(exact?.length)return exact;
- let bestLength=0,found=[];
- for(const [key,list] of promoByArticle){
-  if(key.length>=bestLength&&article.startsWith(key)){
-   if(key.length>bestLength){bestLength=key.length;found=[];}
-   if(key.length===bestLength)found.push(...list);
-  }
+ // Cari Generic Article terpanjang dari exact hingga prefix; hasilnya sama dengan aturan lama.
+ for(let length=article.length;length>0;length--){
+  const matches=promoByArticle.get(article.slice(0,length));
+  if(matches?.length)return matches;
  }
- const unique=[];for(const x of found)if(!unique.some(y=>y.article===x.article&&y.promo===x.promo))unique.push(x);
- return unique;
+ return [];
 }
 function renderPromoInfo(p){
  const matches=findPromosForProduct(p);
@@ -477,9 +473,31 @@ $('promoImportBtn').onclick=async()=>{
    data.push({article:promoArticleKey(article),description,promo});
   }
   if(!data.length)throw new Error('Tidak ada baris promo valid yang ditemukan.');
-  const unique=[];for(const row of data)if(!unique.some(x=>x.article===row.article&&x.promo===row.promo))unique.push(row);
+  // Deduplikasi linear dengan Map + Set; urutan data pertama tetap dipertahankan.
+  const unique=[],seenPromoPairs=new Map();
+  for(const row of data){
+   let seen=seenPromoPairs.get(row.article);
+   if(!seen){seen=new Set();seenPromoPairs.set(row.article,seen);}
+   if(seen.has(row.promo))continue;
+   seen.add(row.promo);unique.push(row);
+  }
+  // Urutkan kode artikel stok sekali, lalu binary search setiap Generic Article.
+  // Tetap memakai aturan lama: kode stok harus sama atau diawali Generic Article.
+  const stockArticleKeys=products.map(p=>promoArticleKey(p[4])).filter(Boolean).sort();
   const matchedArticles=new Set();let unmatched=0;
-  for(const row of unique){const key=row.article;const found=products.some(p=>{const a=promoArticleKey(p[4]);return a===key||a.startsWith(key);});if(found)matchedArticles.add(key);else unmatched++;}
+  for(const row of unique){
+   const key=row.article;
+   let found=key===''?products.length>0:false;
+   if(key!==''){
+    let low=0,high=stockArticleKeys.length;
+    while(low<high){
+     const mid=(low+high)>>>1;
+     if(stockArticleKeys[mid]<key)low=mid+1;else high=mid;
+    }
+    found=low<stockArticleKeys.length&&stockArticleKeys[low].startsWith(key);
+   }
+   if(found)matchedArticles.add(key);else unmatched++;
+  }
   const confirmed=confirm(`Promo Master terbaca.\n\n${unique.length.toLocaleString('id-ID')} data promo unik\n${matchedArticles.size.toLocaleString('id-ID')} Generic Article cocok dengan Stock Position\n${unmatched.toLocaleString('id-ID')} Generic Article belum ditemukan di Stock Position\n\nLanjutkan REPLACE seluruh database promo lama?`);
   if(!confirmed){$('promoImportStatus').textContent='Import dibatalkan. Database promo lama tetap digunakan.';return;}
   const db=await openDB();await new Promise((res,rej)=>{const tx=db.transaction('data','readwrite');tx.objectStore('data').put({rows:unique,updated:new Date().toLocaleString('id-ID'),fileName:f.name},'promos');tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Penyimpanan dibatalkan'));});
