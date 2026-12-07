@@ -277,6 +277,18 @@ function rebuildIndexes(){
  }
 }
 function articleGroupRows(article){return articleIndex.get(String(article))||[];}
+function stockFamilyKey(p){
+ const article=promoArticleKey(p?.[4]);
+ if(article){
+  // Jika Generic Article tersedia di Promo Master, gunakan sebagai identitas keluarga artikel.
+  // Dengan begitu semua SKU/size yang diawali Generic Article yang sama tampil dalam satu kartu.
+  let best='';
+  for(const key of promoByArticle.keys())if(article.startsWith(key)&&key.length>best.length)best=key;
+  if(best)return [normalize(p[0]),normalize(p[1]),normalize(p[2]),'generic:'+best].join('|');
+ }
+ // Artikel tanpa pasangan Generic Article tetap memakai aturan pengelompokan yang sudah ada.
+ return baseArticleKey(p);
+}
 function collapseArticleRows(found){
  const map=new Map();
  for(const p of found){
@@ -378,34 +390,32 @@ function renderSearch(q){
    return `<article class="product"><div class="producttitle">${esc(p[5]||p[4])}</div><div class="meta">Article: ${esc(p[4])} · ${eanText}</div><div class="chips"><span class="chip">${esc(p[0])}</span><span class="chip">${esc(p[1])}</span><span class="chip">${esc(p[2])}</span><span class="chip">${esc(p[3])}</span></div><div class="price"><small>SELLING PRICE</small>${money(p[7])}</div>${originalHtml}<div class="pricegrid"><span class="pricekey ${badge}">${st.label.toUpperCase()}${st.pct!==null?' · '+st.pct+'%':''}</span><span class="meta">Price Key: ${esc(st.reason)}</span></div><div class="stockline"><span style="font-size:12px;color:#64748b">Quantity recorded in system</span><span class="qty ${p[8]>0?'ok':'zero'}">${p[8]} pcs</span></div>${renderPromoInfo(p)}</article>`;
   }).join('');
  }else{
-  // Stock View selalu diperluas ke seluruh size/variant dalam Base Article
-  // yang sama, meskipun pencarian awal berasal dari satu EAN atau satu Article size.
-  // Jika pencarian berupa Generic Article / awalan Article Code, batasi hasil
-  // pada artikel yang benar-benar cocok dengan awalan tersebut. Jangan mengambil
-  // seluruh baseIndex berbasis deskripsi karena warna/article berbeda bisa tercampur.
+  // Satu kartu per Generic Article. Promo hanya ditampilkan sekali di bagian atas kartu;
+  // semua SKU/size turunannya diringkas dalam satu daftar stok.
   const stockQuery=normalize(q);
   const hasArticlePrefixMatch=searchIndex.some(item=>item.article.startsWith(stockQuery));
-  const baseKeys=[...new Set(found.map(p=>baseArticleKey(p)))];
-  const groups=baseKeys.map(key=>{
+  const familyKey=stockFamilyKey;
+  const familyKeys=[...new Set(found.map(p=>familyKey(p)))];
+  const groups=familyKeys.map(key=>{
    const matched=hasArticlePrefixMatch
-    ?found.filter(p=>baseArticleKey(p)===key)
-    :(baseIndex.get(key)||[]);
+    ?found.filter(p=>familyKey(p)===key)
+    :products.filter(p=>familyKey(p)===key);
    const variants=collapseArticleRows(matched);
+   const sizeRank=size=>{const v=String(size||'').trim().toUpperCase();const order=['XXS','XS','S','M','L','XL','XXL','XXXL'];const i=order.indexOf(v);return i<0?100:i;};
    variants.sort((a,b)=>{
     const sizeA=String(a[5]||'').split(',').pop().trim();
     const sizeB=String(b[5]||'').split(',').pop().trim();
-    return sizeA.localeCompare(sizeB,undefined,{numeric:true,sensitivity:'base'});
+    return sizeRank(sizeA)-sizeRank(sizeB)||sizeA.localeCompare(sizeB,undefined,{numeric:true,sensitivity:'base'});
    });
    const total=variants.reduce((sum,p)=>sum+Number(p[8]||0),0);
    const first=variants[0]||matched[0];
-   const baseName=String(first?.[5]||'').replace(/,\\s*[^,]+$/,'').trim();
+   const descriptions=variants.map(p=>String(p[5]||'').replace(/,\s*[^,]+$/,'').trim()).filter(Boolean);
+   const baseName=descriptions.sort((a,b)=>b.length-a.length)[0]||String(first?.[5]||first?.[4]||'Stock per size');
    return {key,variants,total,first,baseName};
   }).filter(g=>g.variants.length);
-  root.innerHTML=groups.map(g=>`<div class="product"><div class="resulthead"><strong>${esc(g.baseName||g.first?.[5]||'Stock per variant')}</strong><span class="count">${g.variants.length} size · Total ${g.total} pcs</span></div><div class="meta" style="margin:0 0 8px">${esc(g.first?.[0]||'')} · ${esc(g.first?.[1]||'')} · ${esc(g.first?.[2]||'')} · ${esc(g.first?.[3]||'')}</div>${renderPromoInfo(g.first)}${g.variants.map(p=>`<div class="variant"><div class="vmain"><div class="varticle">${esc(p[4])}</div><div class="vdesc">${esc(p[5])}</div><div class="meta">Size / Variant · ${esc(String(p[5]||'').split(',').pop().trim())}${p._eans?.length>1?' · '+p._eans.length+' EAN':''}</div></div><div class="vqty ${p[8]>0?'has':''}">${p[8]}</div></div>`).join('')}</div>`).join('');
-  const totalAll=groups.reduce((sum,g)=>sum+g.total,0);
+  root.innerHTML=`<div class="hint" style="margin-bottom:8px">Total seluruh hasil: <b>${groups.reduce((sum,g)=>sum+g.total,0)} pcs</b></div>`+groups.map(g=>`<div class="product"><div class="resulthead"><strong>${esc(g.baseName||g.first?.[5]||'Stock per size')}</strong><span class="count">Total ${g.total} pcs</span></div><div class="meta" style="margin:0 0 8px">${esc(g.first?.[0]||'')} · ${esc(g.first?.[1]||'')} · ${esc(g.first?.[2]||'')} · ${esc(g.first?.[3]||'')}</div>${renderPromoInfo(g.first)}<div class="meta" style="font-weight:700;margin:12px 0 4px">Ketersediaan Size</div>${g.variants.map(p=>`<div class="variant"><div class="vmain"><div class="varticle">${esc(p[4])}</div><div class="vdesc">${esc(p[5])}</div><div class="meta">Size / Variant · ${esc(String(p[5]||'').split(',').pop().trim())}${p._eans?.length>1?' · '+p._eans.length+' EAN':''}</div></div><div class="vqty ${p[8]>0?'has':''}">${p[8]}</div></div>`).join('')}</div>`).join('');
   $('resultTitle').textContent='Ketersediaan stok seluruh size';
-  $('resultCount').textContent=groups.reduce((sum,g)=>sum+g.variants.length,0)+' variant';
-  if(groups.length>1)root.insertAdjacentHTML('afterbegin',`<div class="hint" style="margin-bottom:8px">Total seluruh hasil: <b>${totalAll} pcs</b></div>`);
+  $('resultCount').textContent=groups.reduce((sum,g)=>sum+g.variants.length,0)+' size';
  }
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
