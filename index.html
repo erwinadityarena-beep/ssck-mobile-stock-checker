@@ -192,7 +192,7 @@ button:focus-visible{outline:3px solid rgba(167,25,32,.28);outline-offset:2px}
 </style>
 </head>
 <body>
-<header><div class="top"><div class="brand" id="storeName">SPORTS STATION GANDARIA CITY</div><button class="admin" id="adminToggle">ADMIN</button></div><h1>Mobile Stock Checker</h1><div class="sub">Cari harga, stok, dan informasi promo dalam satu tempat</div><div class="reportmeta" id="reportMeta">Data per 18/11/2026 · Waktu export 21:48:04</div></header>
+<header><div class="top"><div class="brand" id="storeName">SPORTS STATION GANDARIA CITY</div><button class="admin" id="adminToggle">ADMIN</button></div><h1>Mobile Stock Checker</h1><div class="sub">Cari harga, stok, dan informasi promo dalam satu tempat</div><div class="reportmeta" id="reportMeta">Data per 18/11/2026</div><div class="reportmeta" id="importMeta" style="display:grid;gap:3px;margin-top:5px"><div id="stockImportMeta">Import Stock Position: belum ada data</div><div id="promoImportMeta">Import Promo Master: belum ada data</div></div></header>
 <main>
 <div class="tabs">
 <button class="tab active" id="priceTab">🏷️ Price Check</button>
@@ -255,14 +255,14 @@ function baseArticleKey(p){
  const article=String(p[4]||'').trim().toUpperCase();
  // Converse article code memuat kode model + warna + kode size di 3 karakter terakhir.
  // Contoh: CONA19306C00505H dan CONA19306C00507H adalah size dari artikel yang sama.
- // Kode model/warna yang berbeda tidak boleh tercampur hanya karena deskripsinya sama.
+ // Untuk Converse, buang suffix size agar seluruh size tetap berada dalam satu keluarga.
  if(/^CONA[A-Z0-9]+$/.test(article) && article.length>8){
   const family=article.slice(0,-3);
   return [normalize(p[0]),normalize(p[1]),normalize(p[2]),'article:'+normalize(family)].join('|');
  }
- // Brand lain tetap memakai pengelompokan lama agar perilaku existing tidak berubah.
- const desc=String(p[5]||'').trim().replace(/,\s*[^,]+$/,'');
- return [normalize(p[0]),normalize(p[1]),normalize(p[2]),normalize(desc)].join('|');
+ // Untuk brand lain, Generic Article adalah kunci utama pengelompokan.
+ // Deskripsi tidak dipakai karena penulisannya dapat berbeda antar-size (mis. BLK vs BL).
+ return [normalize(p[0]),normalize(p[1]),normalize(p[2]),'article:'+normalize(article)].join('|');
 }
 function rebuildIndexes(){
  articleIndex=new Map();eanIndex=new Map();baseIndex=new Map();searchIndex=[];
@@ -435,12 +435,11 @@ function applyReportMeta(meta){
  $('storeName').textContent=reportMeta.store||'STORE NAME NOT FOUND';
  const bits=[];
  if(reportMeta.date)bits.push('Data per '+reportMeta.date);
- if(reportMeta.time)bits.push('Waktu export '+reportMeta.time);
- $('reportMeta').textContent=bits.join(' · ')||'Waktu laporan tidak tersedia';
+ $('reportMeta').textContent=bits.join(' · ')||'Tanggal data tidak tersedia';
 }
 function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open('ssck-stock-checker',1);r.onupgradeneeded=()=>r.result.createObjectStore('data');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
-async function loadSaved(){try{let db=await openDB();let tx=db.transaction('data');let store=tx.objectStore('data');let [val,promoVal]=await Promise.all([new Promise((res,rej)=>{let r=store.get('products');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}),new Promise((res,rej)=>{let r=store.get('promos');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})]);if(val&&val.products?.length){products=val.products;rebuildIndexes();if(val.meta)applyReportMeta(val.meta);$('lastUpdated').textContent='Update lokal: '+val.updated;}if(promoVal?.rows?.length){rebuildPromoIndex(promoVal.rows);$('promoImportStatus').textContent=promoVal.rows.length.toLocaleString('id-ID')+' baris promo tersimpan · '+(promoVal.updated||'');}}catch(e){}$('dbStatus').textContent=products.length.toLocaleString('id-ID')+' baris produk tersedia';}
-async function saveProducts(data,meta){let db=await openDB();return new Promise((res,rej)=>{let tx=db.transaction('data','readwrite');tx.objectStore('data').put({products:data,meta,updated:new Date().toLocaleString('id-ID')},'products');tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});}
+async function loadSaved(){try{let db=await openDB();let tx=db.transaction('data');let store=tx.objectStore('data');let [val,promoVal]=await Promise.all([new Promise((res,rej)=>{let r=store.get('products');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}),new Promise((res,rej)=>{let r=store.get('promos');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})]);if(val&&val.products?.length){products=val.products;rebuildIndexes();if(val.meta)applyReportMeta(val.meta);$('lastUpdated').textContent='Update lokal: '+val.updated;$('stockImportMeta').textContent='Import Stock Position: '+(val.updated||'waktu tidak tersedia');}if(promoVal?.rows?.length){rebuildPromoIndex(promoVal.rows);$('promoImportStatus').textContent=promoVal.rows.length.toLocaleString('id-ID')+' baris promo tersimpan · '+(promoVal.updated||'');$('promoImportMeta').textContent='Import Promo Master: '+(promoVal.updated||'waktu tidak tersedia');}}catch(e){}$('dbStatus').textContent=products.length.toLocaleString('id-ID')+' baris produk tersedia';}
+async function saveProducts(data,meta,updated){let db=await openDB();return new Promise((res,rej)=>{let tx=db.transaction('data','readwrite');tx.objectStore('data').put({products:data,meta,updated},'products');tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});}
 $('importBtn').onclick=async()=>{
  const f=$('excelFile').files[0];if(!f){$('importStatus').textContent='Pilih file Excel terlebih dahulu.';return;}
  if(!window.XLSX){$('importStatus').textContent='Library Excel belum termuat. Periksa internet.';return;}
@@ -453,7 +452,7 @@ $('importBtn').onclick=async()=>{
    const [article,desc]=splitCell(r[4]);data.push([String(r[0]),String(r[1]),String(r[2]||''),String(r[3]||''),article,desc,String(r[5]),Number(r[6]),Number(r[7]),Number(r[8]||0)]);
   }
   if(!data.length)throw new Error('Tidak ada baris produk yang cocok dengan format laporan.');
-  await saveProducts(data,meta);products=data;rebuildIndexes();applyReportMeta(meta);$('dbStatus').textContent=data.length.toLocaleString('id-ID')+' baris produk tersedia';$('lastUpdated').textContent='Update lokal: '+new Date().toLocaleString('id-ID');$('importStatus').textContent='Berhasil import '+data.length.toLocaleString('id-ID')+' produk.';renderSearch($('searchInput').value);
+  const importedAt=new Date().toLocaleString('id-ID');await saveProducts(data,meta,importedAt);products=data;rebuildIndexes();applyReportMeta(meta);$('dbStatus').textContent=data.length.toLocaleString('id-ID')+' baris produk tersedia';$('lastUpdated').textContent='Update lokal: '+importedAt;$('stockImportMeta').textContent='Import Stock Position: '+importedAt;$('importStatus').textContent='Berhasil import '+data.length.toLocaleString('id-ID')+' produk.';renderSearch($('searchInput').value);
  }catch(e){$('importStatus').textContent='Gagal import: '+e.message;}
 };
 $('promoImportBtn').onclick=async()=>{
@@ -507,8 +506,8 @@ $('promoImportBtn').onclick=async()=>{
   }
   const confirmed=confirm(`Promo Master terbaca.\n\n${unique.length.toLocaleString('id-ID')} data promo unik\n${matchedArticles.size.toLocaleString('id-ID')} Generic Article cocok dengan Stock Position\n${unmatched.toLocaleString('id-ID')} Generic Article belum ditemukan di Stock Position\n\nLanjutkan REPLACE seluruh database promo lama?`);
   if(!confirmed){$('promoImportStatus').textContent='Import dibatalkan. Database promo lama tetap digunakan.';return;}
-  const db=await openDB();await new Promise((res,rej)=>{const tx=db.transaction('data','readwrite');tx.objectStore('data').put({rows:unique,updated:new Date().toLocaleString('id-ID'),fileName:f.name},'promos');tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Penyimpanan dibatalkan'));});
-  rebuildPromoIndex(unique);$('promoImportStatus').textContent=`Berhasil: ${unique.length.toLocaleString('id-ID')} data promo · ${matchedArticles.size.toLocaleString('id-ID')} artikel cocok`;
+  const importedAt=new Date().toLocaleString('id-ID');const db=await openDB();await new Promise((res,rej)=>{const tx=db.transaction('data','readwrite');tx.objectStore('data').put({rows:unique,updated:importedAt,fileName:f.name},'promos');tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||new Error('Penyimpanan dibatalkan'));});
+  rebuildPromoIndex(unique);$('promoImportMeta').textContent='Import Promo Master: '+importedAt;$('promoImportStatus').textContent=`Berhasil: ${unique.length.toLocaleString('id-ID')} data promo · ${matchedArticles.size.toLocaleString('id-ID')} artikel cocok`;
   renderSearch($('searchInput').value);
  }catch(e){$('promoImportStatus').textContent='Gagal import promo: '+(e?.message||e);}
 };
